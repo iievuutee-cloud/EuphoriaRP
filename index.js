@@ -150,6 +150,7 @@ function saveTicketStore() {
 
     return saveQueue;
 }
+
 app.get('/health', (req, res) => res.send('EuphoriaRP veikia!'));
 
 // Discord paskyros patvirtinimo pradžia
@@ -258,7 +259,7 @@ app.get('/auth/discord/callback', async (req, res) => {
                 </style>
             </head>
             <body>
-                            <div class="box">
+                <div class="box">
                     <h1>💜 EuphoriaRP</h1>
                     <h2>Paskyra sėkmingai patvirtinta!</h2>
                     <p>Sveikiname! Jums suteikta <b>Patvirtintas</b> rolė.</p>
@@ -430,7 +431,6 @@ function buildTicketInfoEmbed(ticket) {
         .setTimestamp(new Date(ticket.createdAt));
 }
 
-// Atnaujina pagrindinę bilieto kortelę po kiekvieno darbuotojo veiksmo
 async function updateTicketMessage(channel, ticket) {
     let message = null;
 
@@ -463,7 +463,6 @@ async function updateTicketMessage(channel, ticket) {
 
     await saveTicketStore();
 }
-
 // Sukuria arba atnaujina bilietų pasirinkimo skydelį
 async function ensureTicketPanel() {
     const channel = await client.channels.fetch(TICKET_PANEL_CHANNEL_ID);
@@ -519,6 +518,7 @@ async function ensureTicketPanel() {
 
     console.log('Bilietų skydelis paruoštas.');
 }
+
 // Sukuria naują privatų bilietą
 async function createTicket(interaction, categoryKey) {
     const categoryId = TICKET_CATEGORIES[categoryKey];
@@ -531,16 +531,14 @@ async function createTicket(interaction, categoryKey) {
         });
     }
 
-    // Patvirtiname pasirinkimą iš karto, kad Discord sąveika nenutrūktų po 3 sekundžių.
+    // Patvirtiname sąveiką iš karto, nes kanalo kūrimas gali užtrukti.
     await interaction.deferReply({ ephemeral: true });
 
     const guild = interaction.guild;
     const categoryChannel = await guild.channels.fetch(categoryId).catch(() => null);
 
     if (!categoryChannel || categoryChannel.type !== ChannelType.GuildCategory) {
-        return interaction.editReply({
-            content: 'Bilietų kategorijos kanalas nerastas. Praneškite administracijai.'
-        });
+        return interaction.editReply('Bilietų kategorijos kanalas nerastas. Praneškite administracijai.');
     }
 
     const number = ticketStore.nextTicketNumber++;
@@ -708,7 +706,6 @@ async function archiveTicket(channel, ticket, closedBy, resolutionDescription = 
 
     await channel.send({ embeds: [embed], components: [] });
 }
-
 // Bilietų mygtukai, pasirinkimai ir uždarymo forma
 client.on('interactionCreate', async interaction => {
     try {
@@ -726,61 +723,66 @@ client.on('interactionCreate', async interaction => {
                 return;
             }
 
-            const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
             const ticket = ticketStore.tickets[channelId];
 
+            // Darbuotojo uždarymo mygtukas atidaro formą, todėl jo negalima defer'inti.
+            // Kitus veiksmus patvirtiname iš karto, kad Discord nenutrauktų sąveikos.
+            const opensModal = action === 'ticket_close' && ticket && ticket.creatorId !== interaction.user.id;
+            if (!opensModal) {
+                await interaction.deferReply({ ephemeral: action === 'ticket_close' });
+            }
+
+            const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
+
             if (!channel || !ticket || ticket.archived) {
-                return interaction.reply({
-                    content: 'Šis bilietas neberastas arba jau archyvuotas.',
-                    ephemeral: true
-                });
+                const message = 'Šis bilietas neberastas arba jau archyvuotas.';
+                return opensModal
+                    ? interaction.reply({ content: message, ephemeral: true })
+                    : interaction.editReply({ content: message });
             }
 
             const member = await interaction.guild.members.fetch(interaction.user.id);
             const allowed = canAccessTicket(member, ticket);
             const manager = canManageTicket(member, ticket);
 
-            // Bilieto kūrėjas gali uždaryti savo bilietą
+            // Bilieto kūrėjas gali uždaryti savo bilietą.
             if (action === 'ticket_close' && ticket.creatorId === interaction.user.id) {
-                await interaction.deferReply({ ephemeral: true });
                 await archiveTicket(channel, ticket, interaction.user);
                 return interaction.editReply('Jūsų bilietas uždarytas ir perkeltas į archyvą.');
             }
 
             if (!allowed) {
-                return interaction.reply({
-                    content: 'Neturite prieigos prie šios kategorijos bilietų.',
-                    ephemeral: true
-                });
+                const message = 'Neturite prieigos prie šios kategorijos bilietų.';
+                return opensModal
+                    ? interaction.reply({ content: message, ephemeral: true })
+                    : interaction.editReply({ content: message });
             }
 
             if (isDeveloper(member) && action !== 'ticket_close') {
-                return interaction.reply({
-                    content: 'Developer gali peržiūrėti ir atsakyti tik techninių problemų bei klaidų bilietuose. Bilietų valdymo veiksmai jam neprieinami.',
-                    ephemeral: true
-                });
+                const message = 'Developer gali peržiūrėti ir atsakyti tik techninių problemų bei klaidų bilietuose. Bilietų valdymo veiksmai jam neprieinami.';
+                return opensModal
+                    ? interaction.reply({ content: message, ephemeral: true })
+                    : interaction.editReply({ content: message });
             }
 
             if (!manager) {
-                return interaction.reply({
-                    content: 'Neturite teisės atlikti šio veiksmo.',
-                    ephemeral: true
-                });
+                const message = 'Neturite teisės atlikti šio veiksmo.';
+                return opensModal
+                    ? interaction.reply({ content: message, ephemeral: true })
+                    : interaction.editReply({ content: message });
             }
 
-            // Pagrindinis atsakingas darbuotojas
+            // Pagrindinis atsakingas darbuotojas.
             if (action === 'ticket_claim') {
                 if (ticket.claimedBy && ticket.claimedBy !== interaction.user.id) {
-                    return interaction.reply({
-                        content: `Šį bilietą jau apsiėmė <@${ticket.claimedBy}>. Jei norite padėti, pasirinkite „Prisijungti prie sprendimo“.`,
-                        ephemeral: true
+                    return interaction.editReply({
+                        content: `Šį bilietą jau apsiėmė <@${ticket.claimedBy}>. Jei norite padėti, pasirinkite „Prisijungti prie sprendimo“.`
                     });
                 }
 
                 if (ticket.claimedBy === interaction.user.id) {
-                    return interaction.reply({
-                        content: 'Jūs jau esate pagrindinis šio bilieto atsakingas darbuotojas.',
-                        ephemeral: true
+                    return interaction.editReply({
+                        content: 'Jūs jau esate pagrindinis šio bilieto atsakingas darbuotojas.'
                     });
                 }
 
@@ -788,22 +790,19 @@ client.on('interactionCreate', async interaction => {
                 await saveTicketStore();
                 await updateTicketMessage(channel, ticket);
 
-                await interaction.reply({
+                return interaction.editReply({
                     content: `🙋 <@${interaction.user.id}> apsiėmė šį bilietą.`
                 });
-
-                return;
             }
 
-            // Kiti darbuotojai gali prisijungti prie sprendimo
+            // Kiti darbuotojai gali prisijungti prie sprendimo.
             if (action === 'ticket_join') {
                 if (
                     ticket.claimedBy === interaction.user.id ||
                     ticket.helpers.includes(interaction.user.id)
                 ) {
-                    return interaction.reply({
-                        content: 'Jūs jau esate įtrauktas į šio bilieto sprendimą.',
-                        ephemeral: true
+                    return interaction.editReply({
+                        content: 'Jūs jau esate įtrauktas į šio bilieto sprendimą.'
                     });
                 }
 
@@ -811,19 +810,16 @@ client.on('interactionCreate', async interaction => {
                 await saveTicketStore();
                 await updateTicketMessage(channel, ticket);
 
-                await interaction.reply({
+                return interaction.editReply({
                     content: `🤝 <@${interaction.user.id}> prisijungė prie bilieto sprendimo.`
                 });
-
-                return;
             }
 
-            // Bilieto pažymėjimas kaip išspręsto
+            // Bilieto pažymėjimas kaip išspręsto.
             if (action === 'ticket_resolve') {
                 if (ticket.isResolved) {
-                    return interaction.reply({
-                        content: 'Šis bilietas jau pažymėtas kaip išspręstas.',
-                        ephemeral: true
+                    return interaction.editReply({
+                        content: 'Šis bilietas jau pažymėtas kaip išspręstas.'
                     });
                 }
 
@@ -834,13 +830,12 @@ client.on('interactionCreate', async interaction => {
                 await saveTicketStore();
                 await updateTicketMessage(channel, ticket);
 
-                await interaction.reply({
+                return interaction.editReply({
                     content: `✅ Bilietą kaip išspręstą pažymėjo <@${interaction.user.id}>.`
                 });
-
-                return;
             }
-                        // Darbuotojo atliekamas bilieto uždarymas
+
+            // Darbuotojo atliekamas bilieto uždarymas.
             if (action === 'ticket_close') {
                 if (!ticket.isResolved) {
                     return interaction.reply({
@@ -878,29 +873,26 @@ client.on('interactionCreate', async interaction => {
             }
         }
 
-        // Bilieto uždarymo formos pateikimas
+        // Bilieto uždarymo formos pateikimas.
         if (
             interaction.isModalSubmit() &&
             interaction.customId.startsWith('ticket_close_modal:')
         ) {
+            // Pirmiausia patvirtiname formos pateikimą – tolesni Discord API veiksmai gali užtrukti.
+            await interaction.deferReply({ ephemeral: true });
+
             const channelId = interaction.customId.split(':')[1];
             const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
             const ticket = ticketStore.tickets[channelId];
 
             if (!channel || !ticket || ticket.archived) {
-                return interaction.reply({
-                    content: 'Bilietas neberastas arba jau archyvuotas.',
-                    ephemeral: true
-                });
+                return interaction.editReply('Bilietas neberastas arba jau archyvuotas.');
             }
 
             const member = await interaction.guild.members.fetch(interaction.user.id);
 
             if (!canManageTicket(member, ticket)) {
-                return interaction.reply({
-                    content: 'Neturite teisės uždaryti šio bilieto.',
-                    ephemeral: true
-                });
+                return interaction.editReply('Neturite teisės uždaryti šio bilieto.');
             }
 
             const resolution = interaction.fields
@@ -912,13 +904,8 @@ client.on('interactionCreate', async interaction => {
                 .trim();
 
             if (!resolution) {
-                return interaction.reply({
-                    content: 'Sprendimo aprašymas privalomas. Bilietas neuždarytas.',
-                    ephemeral: true
-                });
+                return interaction.editReply('Sprendimo aprašymas privalomas. Bilietas neuždarytas.');
             }
-
-            await interaction.deferReply({ ephemeral: true });
 
             await archiveTicket(
                 channel,
@@ -947,7 +934,6 @@ client.on('interactionCreate', async interaction => {
         }
     }
 });
-
 // Patvirtinimo ir bilietų skydelių paskelbimas / atnaujinimas
 client.once('ready', async () => {
     console.log(`EuphoriaRP APP prisijungė kaip ${client.user.tag}!`);
