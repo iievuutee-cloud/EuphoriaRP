@@ -1002,6 +1002,16 @@ client.once('ready', async () => {
     }
 });
 
+// EuphoriaRP administracijos anketų sistema
+require('./anketa')(app, client, {
+    DISCORD_CLIENT_ID,
+    DISCORD_CLIENT_SECRET,
+    CALLBACK_URL,
+    GUILD_ID,
+    OWNER_ROLE_ID: TICKET_ROLES.owner,
+    REVIEWER_ROLE_IDS: [TICKET_ROLES.teamLead, TICKET_ROLES.seniorAdmin, TICKET_ROLES.admin]
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`EuphoriaRP interneto dalis veikia per ${PORT} prievadą.`);
 });
