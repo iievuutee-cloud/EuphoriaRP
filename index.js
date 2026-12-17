@@ -530,7 +530,7 @@ async function createTicket(interaction, categoryKey) {
             ephemeral: true
         });
     }
-
+await interaction.deferReply({ ephemeral: true });
     const guild = interaction.guild;
     const categoryChannel = await guild.channels.fetch(categoryId).catch(() => null);
 
