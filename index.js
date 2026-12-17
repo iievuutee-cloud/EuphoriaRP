@@ -300,10 +300,7 @@ client.once('ready', async () => {
             )
         );
 
-        if (existingMessage) {
-            console.log('Patvirtinimo žinutė jau paskelbta.');
-            return;
-        }
+      
 
         const embed = new EmbedBuilder()
             .setColor('#B65CE2')
@@ -331,10 +328,19 @@ client.once('ready', async () => {
         const row = new ActionRowBuilder()
             .addComponents(button);
 
-        await channel.send({
-            embeds: [embed],
-            components: [row]
-        });
+        if (existingMessage) {
+    await existingMessage.edit({
+        embeds: [embed],
+        components: [row]
+    });
+    console.log('Sena patvirtinimo žinutė atnaujinta!');
+} else {
+    await channel.send({
+        embeds: [embed],
+        components: [row]
+    });
+    console.log('Nauja patvirtinimo žinutė paskelbta!');
+}
 
         console.log('Patvirtinimo žinutė sėkmingai paskelbta.');
 
