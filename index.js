@@ -534,12 +534,11 @@ await interaction.deferReply({ ephemeral: true });
     const guild = interaction.guild;
     const categoryChannel = await guild.channels.fetch(categoryId).catch(() => null);
 
-    if (!categoryChannel || categoryChannel.type !== ChannelType.GuildCategory) {
-        return interaction.reply({
-            content: 'Bilietų kategorijos kanalas nerastas. Praneškite administracijai.',
-            ephemeral: true
-        });
-    }
+   if (!categoryChannel || categoryChannel.type !== ChannelType.GuildCategory) {
+    return interaction.editReply({
+        content: 'Bilietų kategorijos kanalas nerastas. Praneškite administracijai.'
+    });
+}
 
     const number = ticketStore.nextTicketNumber++;
     const safeName = interaction.user.username
@@ -641,9 +640,9 @@ await interaction.deferReply({ ephemeral: true });
     ticket.messageId = ticketMessage.id;
     await saveTicketStore();
 
-    await interaction.reply({
+    await interaction.editReply({
         content: `💜 Jūsų bilietas sukurtas: ${channel}`,
-        ephemeral: true
+
     });
 }
 // Bilieto uždarymas ir perkėlimas į archyvą
@@ -931,11 +930,18 @@ client.on('interactionCreate', async interaction => {
     } catch (error) {
         console.error('Bilietų sistemos klaida:', error);
 
-        if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
-            await interaction.reply({
-                content: 'Įvyko klaida atliekant veiksmą. Patikrinkite boto teises arba susisiekite su savininku.',
-                ephemeral: true
-            }).catch(() => {});
+        if (interaction.isRepliable()) {
+    if (interaction.deferred) {
+        await interaction.editReply({
+            content: 'Įvyko klaida atliekant veiksmą. Patikrinkite boto teises arba susisiekite su savininku.'
+        }).catch(() => {});
+    } else if (!interaction.replied) {
+        await interaction.reply({
+            content: 'Įvyko klaida atliekant veiksmą. Patikrinkite boto teises arba susisiekite su savininku.',
+            ephemeral: true
+        }).catch(() => {});
+    }
+}
         }
     }
 });
