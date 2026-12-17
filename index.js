@@ -104,7 +104,7 @@ if (missingVariables.length) {
 const VERIFY_URL = `${new URL(CALLBACK_URL).origin}/verify`;
 const VERIFY_IMAGE_URL = 'https://cdn.discordapp.com/attachments/1572314041144057967/1583168790479511573/f0fdc113-f85d-4325-82e1-8ca59c078170.png';
 // Įrašykite viešą EuphoriaRP bilietų banerio URL, kai jį įkelsite į Discord.
-const TICKET_BANNER_URL = '';
+const TICKET_BANNER_URL = 'https://media.discordapp.net/attachments/1572314041144057967/1583219081132122132/99e671b6-1753-4160-af5f-1a9a497ee06e.png?ex=6b25972b&is=6b2445ab&hm=5e2ac794a558df60ec88cdcfa43d0cb4a11299f17220d2f36344356d77262519&format=webp&quality=lossless&width=1536&height=864';
 
 const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers]
