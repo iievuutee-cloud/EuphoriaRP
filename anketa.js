@@ -9,6 +9,9 @@ module.exports = function registerAnketa(app, client, config) {
   const callbackUrl = `${baseUrl}/anketa/auth/callback`;
   const dataDir = process.env.ANKETA_DATA_DIR || process.env.TICKET_DATA_DIR || path.join(__dirname, 'data');
   const dataFile = path.join(dataDir, 'applications.json');
+  app.get('/los-santos-bg.png', (req, res) => {
+    res.sendFile(path.join(__dirname, 'los-santos-bg.png'));
+});
   fs.mkdirSync(dataDir, { recursive: true });
 
   // EuphoriaRP atrankos klausimai – patvirtinta 30 klausimų versija.
