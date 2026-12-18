@@ -145,13 +145,19 @@ module.exports = function registerAnketa(app, client, config) {
     if(store.applications.some(a=>a.userId===user.id&&['pending','second_stage'].includes(a.status)))return res.status(409).send(page('Anketa jau pateikta','<section class="panel"><h1>Anketa jau pateikta</h1></section>',user));
     const item={id:store.nextId++,userId:user.id,username:user.username,answers,status:'pending',statusLabel:'Laukia peržiūros',reviewerNotes:'',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),history:[{by:user.id,action:'Pateikė anketą',at:new Date().toISOString()}]};
     store.applications.unshift(item); await save();
-    try {
-      const guild = await client.guilds.fetch(GUILD_ID);
-      const members = await guild.members.fetch();
-      const ownerMember = members.find(m => m.roles.cache.has(OWNER_ROLE_ID));
-      if (ownerMember) await ownerMember.send(`💜 Gauta nauja EuphoriaRP administracijos anketa #${item.id} nuo ${user.username}. Peržiūra: ${baseUrl}/anketa/admin`);
-      else console.warn('[ANKETA] Nerastas narys su savininko role – pranešimas neišsiųstas.');
-    } catch(e){console.error('[ANKETA] Nepavyko išsiųsti pranešimo savininkui:',e.message);}
+    
+try {
+    const guild = await client.guilds.fetch(GUILD_ID);
+    const ownerMember = await guild.members.fetch('1535598663290855555');
+
+    await ownerMember.send(
+        `💌 Gauta nauja EuphoriaRP administracijos anketa #${item.id} nuo ${user.username}. Peržiūra: ${baseUrl}/anketa/admin`
+    );
+
+    console.log('[ANKETA] Pranešimas savininkui sėkmingai išsiųstas.');
+} catch (error) {
+    console.error('[ANKETA] Nepavyko išsiųsti pranešimo savininkui:', error);
+}
     res.send(page('Anketa pateikta',`<section class="panel"><h1>💜 Sėkmės kandidatavime!</h1><p>Jūsų anketa <b>#${item.id}</b> perduota EuphoriaRP administracijai. Apie sprendimą informuosime Discord žinute.</p></section>`,user));
   });
   app.get('/anketa/admin', async (req,res) => {
