@@ -175,13 +175,100 @@ module.exports = function registerAnketa(app, client, config) {
 
     res.send(page('Anketa pateikta',`<section class="panel"><h1>💜 Sėkmės kandidatavime!</h1><p>Jūsų anketa <b>#${item.id}</b> perduota EuphoriaRP administracijai. Apie sprendimą informuosime Discord žinute.</p></section>`,user));
   });
-  app.get('/anketa/admin', async (req,res) => {
-    const user=getUser(req); if(!user)return res.redirect('/anketa');
-    try { const staff=await getStaff(user); if(!staff.reviewer)return res.status(403).send(page('Prieiga negalima','<section class="panel"><h1>Prieiga negalima</h1><p>Šis puslapis skirtas EuphoriaRP administracijos vertintojams.</p></section>',user));
-      const cards=store.applications.map(a=>`<article class="appitem"><div class="row"><h3>Anketa #${a.id} • ${escapeHtml(a.username)}</h3><span class="tag">${escapeHtml(a.statusLabel)}</span></div><p class="small muted">Discord ID: ${a.userId} • Pateikta: ${new Date(a.createdAt).toLocaleString('lt-LT')}</p><a class="btn secondary" href="/anketa/admin/${a.id}">Peržiūrėti anketą</a></article>`).join('')||'<p>Kol kas anketų nėra.</p>';
-      res.send(page('Administravimo skydelis',`<section class="panel"><h1>Administravimo skydelis</h1><p>Gautos administracijos kandidatų anketos.</p><div class="grid"><div><h2>${store.applications.length}</h2><p class="muted">Iš viso anketų</p></div><div><h2>${store.applications.filter(a=>a.status==='pending').length}</h2><p class="muted">Laukia peržiūros</p></div></div></section><section class="panel">${cards}</section>`,user));
-    }catch(e){console.error('[ANKETA] Admin access:',e);res.status(500).send('Nepavyko patikrinti administratoriaus teisių.');}
+
+  app.get('/anketa/admin', async (req, res) => {
+    const user = getUser(req);
+    if (!user) return res.redirect('/anketa');
+
+    try {
+      const staff = await getStaff(user);
+
+      if (!staff.reviewer) {
+        return res.status(403).send(
+          page('Prieiga negalima',
+            '<section class="panel"><h1>Prieiga negalima</h1><p>Šis puslapis skirtas EuphoriaRP administracijos vertintojams.</p></section>',
+            user
+          )
+        );
+      }
+
+      const apps = [...store.applications].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      );
+
+      const total = apps.length;
+      const pending = apps.filter(a => a.status === 'pending').length;
+      const secondStage = apps.filter(a => a.status === 'second_stage').length;
+      const accepted = apps.filter(a => a.status === 'accepted').length;
+      const rejected = apps.filter(a => a.status === 'rejected').length;
+
+      const cards = apps.map(a => `
+        <article class="appitem">
+          <div class="row">
+            <h3>Anketa #${a.id} • ${escapeHtml(a.username)}</h3>
+            <span class="tag">${escapeHtml(a.statusLabel)}</span>
+          </div>
+
+          <p class="small muted">
+            Discord ID: ${a.userId}
+            • Pateikta: ${new Date(a.createdAt).toLocaleString('lt-LT')}
+          </p>
+
+          <a class="btn secondary" href="/anketa/admin/${a.id}">
+            Peržiūrėti anketą
+          </a>
+        </article>
+      `).join('') || '<p>Kol kas anketų nėra.</p>';
+
+      const dashboard = `
+        <section class="panel">
+          <h1>Administravimo skydelis</h1>
+          <p>Gautos EuphoriaRP administracijos kandidatų anketos.</p>
+
+          <div class="grid">
+            <div>
+              <h2>${total}</h2>
+              <p class="muted">Iš viso anketų</p>
+            </div>
+
+            <div>
+              <h2>${pending}</h2>
+              <p class="muted">Laukia peržiūros</p>
+            </div>
+
+            <div>
+              <h2>${secondStage}</h2>
+              <p class="muted">Antras etapas</p>
+            </div>
+
+            <div>
+              <h2>${accepted}</h2>
+              <p class="muted">Priimta</p>
+            </div>
+
+            <div>
+              <h2>${rejected}</h2>
+              <p class="muted">Atmesta</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Kandidatų anketos</h2>
+          ${cards}
+        </section>
+      `;
+
+      res.send(page('Administravimo skydelis', dashboard, user));
+
+    } catch (e) {
+      console.error('[ANKETA] Admin access:', e);
+      res.status(500).send(
+        'Nepavyko patikrinti administratoriaus teisių.'
+      );
+    }
   });
+
   app.get('/anketa/admin/:id', async(req,res)=>{
     const user=getUser(req);if(!user)return res.redirect('/anketa');
     try{const staff=await getStaff(user);if(!staff.reviewer)return res.sendStatus(403);const a=store.applications.find(x=>x.id===Number(req.params.id));if(!a)return res.sendStatus(404);
