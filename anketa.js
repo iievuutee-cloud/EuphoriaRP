@@ -148,7 +148,7 @@ module.exports = function registerAnketa(app, client, config) {
     
 try {
     const guild = await client.guilds.fetch(GUILD_ID);
-    const ownerMember = await guild.members.fetch('1535598663290855555');
+    const channel = await guild.channels.fetch('1583303434004725810');
 
     await ownerMember.send(
         `💌 Gauta nauja EuphoriaRP administracijos anketa #${item.id} nuo ${user.username}. Peržiūra: ${baseUrl}/anketa/admin`
