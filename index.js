@@ -209,8 +209,7 @@ app.get('/auth/discord/callback', async (req, res) => {
         const userResponse = await fetch('https://discord.com/api/users/@me', {
             headers: { Authorization: `Bearer ${tokenData.access_token}` }
         });
-
-        const user = await userResponse.json();
+                const user = await userResponse.json();
 
         if (!userResponse.ok || !user.id) {
             return res.status(400).send('Nepavyko nustatyti Discord paskyros.');
@@ -430,7 +429,6 @@ function buildTicketInfoEmbed(ticket) {
         .setFooter({ text: 'EuphoriaRP • Pagalbos sistema' })
         .setTimestamp(new Date(ticket.createdAt));
 }
-
 async function updateTicketMessage(channel, ticket) {
     let message = null;
 
@@ -463,6 +461,7 @@ async function updateTicketMessage(channel, ticket) {
 
     await saveTicketStore();
 }
+
 // Sukuria arba atnaujina bilietų pasirinkimo skydelį
 async function ensureTicketPanel() {
     const channel = await client.channels.fetch(TICKET_PANEL_CHANNEL_ID);
@@ -628,8 +627,7 @@ async function createTicket(interaction, categoryKey) {
         createdAt: Date.now(),
         archived: false
     };
-
-    ticketStore.tickets[channel.id] = ticket;
+        ticketStore.tickets[channel.id] = ticket;
     await saveTicketStore();
 
     const ticketMessage = await channel.send({
@@ -706,6 +704,7 @@ async function archiveTicket(channel, ticket, closedBy, resolutionDescription = 
 
     await channel.send({ embeds: [embed], components: [] });
 }
+
 // Bilietų mygtukai, pasirinkimai ir uždarymo forma
 client.on('interactionCreate', async interaction => {
     try {
@@ -838,7 +837,7 @@ client.on('interactionCreate', async interaction => {
             // Darbuotojo atliekamas bilieto uždarymas.
             if (action === 'ticket_close') {
                 if (!ticket.isResolved) {
-                    return interaction.reply({
+                                        return interaction.reply({
                         content: 'Prieš uždarydami bilietą, pirmiausia pažymėkite jį kaip išspręstą.',
                         ephemeral: true
                     });
@@ -934,22 +933,9 @@ client.on('interactionCreate', async interaction => {
         }
     }
 });
+
 // Patvirtinimo ir bilietų skydelių paskelbimas / atnaujinimas
 client.once('ready', async () => {
-    
-try {
-    const testChannel = await client.channels.fetch('1583303434004725810');
-
-    if (!testChannel || !testChannel.isTextBased()) {
-        throw new Error('Testinis kanalas nerastas.');
-    }
-
-    await testChannel.send('✅ EuphoriaRP botas sėkmingai prijungtas prie anketų pranešimų kanalo!');
-    console.log('[TESTAS] Pranešimas į anketų kanalą išsiųstas.');
-} catch (error) {
-    console.error('[TESTAS] Nepavyko išsiųsti pranešimo:', error);
-}
-
     try {
         const channel = await client.channels.fetch(VERIFY_CHANNEL_ID);
 
@@ -1014,18 +1000,6 @@ try {
     }
 });
 
-// EuphoriaRP administracijos anketų sistema
-require('./anketa')(app, client, {
-    DISCORD_CLIENT_ID,
-    DISCORD_CLIENT_SECRET,
-    CALLBACK_URL,
-    GUILD_ID,
-    OWNER_ROLE_ID: TICKET_ROLES.owner,
-    REVIEWER_ROLE_IDS: [TICKET_ROLES.teamLead, TICKET_ROLES.seniorAdmin, TICKET_ROLES.admin]
-});
-
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`EuphoriaRP interneto dalis veikia per ${PORT} prievadą.`);
 });
-
-client.login(DISCORD_TOKEN);
