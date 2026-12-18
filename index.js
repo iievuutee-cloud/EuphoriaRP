@@ -936,7 +936,19 @@ client.on('interactionCreate', async interaction => {
 });
 // Patvirtinimo ir bilietų skydelių paskelbimas / atnaujinimas
 client.once('ready', async () => {
-    console.log(`EuphoriaRP APP prisijungė kaip ${client.user.tag}!`);
+    
+try {
+    const testChannel = await client.channels.fetch('1583303434004725810');
+
+    if (!testChannel || !testChannel.isTextBased()) {
+        throw new Error('Testinis kanalas nerastas.');
+    }
+
+    await testChannel.send('✅ EuphoriaRP botas sėkmingai prijungtas prie anketų pranešimų kanalo!');
+    console.log('[TESTAS] Pranešimas į anketų kanalą išsiųstas.');
+} catch (error) {
+    console.error('[TESTAS] Nepavyko išsiųsti pranešimo:', error);
+}
 
     try {
         const channel = await client.channels.fetch(VERIFY_CHANNEL_ID);
