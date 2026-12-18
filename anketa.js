@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const express = require('express');
 
 module.exports = function registerAnketa(app, client, config) {
   const { DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, CALLBACK_URL, GUILD_ID, OWNER_ROLE_ID, REVIEWER_ROLE_IDS = [] } = config;
