@@ -127,7 +127,7 @@ module.exports = function registerAnketa(app, client, config) {
     const existing = store.applications.find(a => a.userId === user.id && a.status !== 'rejected' && a.status !== 'accepted');
     if (existing) return res.send(page('Anketa pateikta', `<section class="panel"><h1>Anketa jau pateikta</h1><p>Jūsų anketa #${existing.id} šiuo metu turi būseną: <b>${escapeHtml(existing.statusLabel)}</b>.</p></section>`, user));
     const sections = SECTIONS.map((section,i) => `<section class="panel"><div class="section-head"><h2>${escapeHtml(section.title)}</h2><span class="step">${i+1} / 3 SKYRIUS</span></div><p>${escapeHtml(section.intro)}</p>${section.questions.map(q=>`<div class="question"><label for="${q.id}">${escapeHtml(q.label)}${q.required?' *':''}</label>${q.type==='long'?`<textarea id="${q.id}" name="${q.id}" ${q.required?'required':''} maxlength="5000"></textarea>`:`<input id="${q.id}" name="${q.id}" ${q.required?'required':''} maxlength="300">`}</div>`).join('')}</section>`).join('');
-    res.send(page('Administracijos anketa', `<section class="panel"><h1>EuphoriaRP administracijos atranka</h1><p>Prieš pradėdami susipažinkite su atrankos sąlygomis.</p><span class="tag">Prisijungta: ${escapeHtml(user.username)}</span></section><form method="post" action="/anketa/pateikti"><section class="panel terms"><h2>Prieš pradedant</h2><p>Pažymėdami sutikimą patvirtinate, kad:</p><ul><li>Visa anketoje pateikta informacija bus teisinga ir sąžininga.</li><li>Atsakymus pateiksite savarankiškai, išsamiai ir apgalvotai.</li><li>Laikysitės EuphoriaRP serverio bei administracijos vidaus taisyklių.</li><li>Suprantate, kad anketos pateikimas negarantuoja priėmimo į administraciją.</li><li>Sutinkate, kad administracija įvertins atsakymus ir priims galutinį sprendimą.</li></ul><label><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-right:8px">Susipažinau su sąlygomis ir sutinku.</label></section>${sections}<section class="panel"><div class="form-footer"><button class="btn" type="submit">Pateikti anketą →</button></div></section></form>`, user));
+    res.send(page('Administracijos anketa', `<section class="panel"><h1>EuphoriaRP administracijos atranka</h1><p>Prieš pradėdami susipažinkite su atrankos sąlygomis.</p><span class="tag">Prisijungta: ${escapeHtml(user.username)}</span></section><form method="post" action="/anketa/pateikti"><section class="panel terms"><h2>Prieš pradedant</h2><p>Pažymėdami sutikimą patvirtinate, kad:</p><ul><li>Visa anketoje pateikta informacija bus teisinga ir sąžininga.</li><li>Atsakymus pateiksite savarankiškai, išsamiai ir apgalvotai.</li><li>Laikysitės EuphoriaRP serverio bei administracijos vidaus taisyklių.</li><li>Suprantate, kad anketos pateikimas negarantuoja priėmimo į administraciją.</li><li>Sutinkate, kad administracija įvertins atsakymus ir priims galutinį sprendimą.</li></ul><label><input type="checkbox" name="terms" value="yes" required style="width:auto;margin-right:8px">Susipažinau su sąlygomis ir sutinku.</label></section>${sections}<section class="panel"><div class="form-footer"><button class="btn" type="submit">Pateikti anketą →</button></div></section></form><form method="post" action="/anketa/admin/${a.id}/istrinti" onsubmit="return confirm('Ar tikrai norite ištrinti šią anketą?')"><button class="btn secondary" type="submit">Ištrinti anketą</button></form><form method="post" action="/anketa/admin/${a.id}/istrinti" onsubmit="return confirm('Ar tikrai norite ištrinti šią anketą?')"><button class="btn secondary" type="submit">Ištrinti anketą</button></form><form method="post" action="/anketa/admin/${a.id}/istrinti" onsubmit="return confirm('Ar tikrai norite ištrinti šią anketą?')"><button class="btn secondary" type="submit">Ištrinti anketą</button></form>`, user));
   }));
   app.get('/anketa/auth/callback', async (req,res) => {
     try {
@@ -171,7 +171,7 @@ try {
     const user=getUser(req);if(!user)return res.redirect('/anketa');
     try{const staff=await getStaff(user);if(!staff.reviewer)return res.sendStatus(403);const a=store.applications.find(x=>x.id===Number(req.params.id));if(!a)return res.sendStatus(404);
       const answers=SECTIONS.map(s=>`<section class="panel"><h2>${escapeHtml(s.title)}</h2>${s.questions.map(q=>`<div class="question"><b>${escapeHtml(q.label)}</b><div class="answer">${escapeHtml(a.answers[q.id]||'—')}</div></div>`).join('')}</section>`).join('');
-      const actions=`<form method="post" action="/anketa/admin/${a.id}/sprendimas"><label for="notes">Vertintojo komentaras kandidatui</label><textarea id="notes" name="notes" maxlength="3000">${escapeHtml(a.reviewerNotes)}</textarea><label for="status">Sprendimas</label><select id="status" name="status"><option value="pending">Laukia peržiūros</option><option value="second_stage">Kviesti į antrą etapą</option>${staff.owner?'<option value="accepted">Priimti</option><option value="rejected">Atmesti</option>':''}</select><p><button class="btn" type="submit">Išsaugoti sprendimą</button> <a class="btn secondary" href="/anketa/admin">Grįžti</a></p></form>`;
+      const actions=`<form method="post" action="/anketa/admin/${a.id}/sprendimas"><label for="notes">Vertintojo komentaras kandidatui</label><textarea id="notes" name="notes" maxlength="3000">${escapeHtml(a.reviewerNotes)}</textarea><label for="status">Sprendimas</label><select id="status" name="status"><option value="pending">Laukia peržiūros</option><option value="second_stage">Kviesti į antrą etapą</option>${staff.owner?'<option value="accepted">Priimti</option><option value="rejected">Atmesti</option>':''}</select><p><button class="btn" type="submit">Išsaugoti sprendimą</button> <a class="btn secondary" href="/anketa/admin">Grįžti</a></p></form><form method="post" action="/anketa/admin/${a.id}/istrinti" onsubmit="return confirm('Ar tikrai norite ištrinti šią anketą?')"><button class="btn secondary" type="submit">Ištrinti anketą</button></form><form method="post" action="/anketa/admin/${a.id}/istrinti" onsubmit="return confirm('Ar tikrai norite ištrinti šią anketą?')"><button class="btn secondary" type="submit">Ištrinti anketą</button></form>`;
       res.send(page(`Anketa #${a.id}`,`<section class="panel"><h1>Anketa #${a.id}</h1><p>${escapeHtml(a.username)} • <span class="tag">${escapeHtml(a.statusLabel)}</span></p><p class="muted">Pateikta ${new Date(a.createdAt).toLocaleString('lt-LT')}</p></section>${answers}<section class="panel"><h2>Vertinimas</h2>${staff.owner||staff.reviewer?actions:''}</section>`,user));
     }catch(e){console.error('[ANKETA] Peržiūra:',e);res.status(500).send('Nepavyko atidaryti anketos.');}
   });
@@ -185,5 +185,34 @@ try {
       res.redirect(`/anketa/admin/${a.id}`);
     }catch(e){console.error('[ANKETA] Sprendimas:',e);res.status(500).send('Nepavyko išsaugoti sprendimo.');}
   });
+  app.post('/anketa/admin/:id/istrinti', express.urlencoded({ extended: false }), async (req, res) => {
+    const user = getUser(req);
+    if (!user) return res.redirect('/anketa');
+
+    try {
+        const staff = await getStaff(user);
+
+        if (!staff.owner) {
+            return res.status(403).send('Neturite teisės ištrinti anketos.');
+        }
+
+        const index = store.applications.findIndex(
+            a => a.id === Number(req.params.id)
+        );
+
+        if (index === -1) {
+            return res.status(404).send('Anketa nerasta.');
+        }
+
+        store.applications.splice(index, 1);
+        await save();
+
+        res.redirect('/anketa/admin');
+    } catch (error) {
+        console.error('[ANKETA] Nepavyko ištrinti anketos:', error);
+        res.status(500).send('Nepavyko ištrinti anketos.');
+    }
+});
+  
   console.log('[ANKETA] Anketų sistema užregistruota: /anketa ir /anketa/admin');
 };
