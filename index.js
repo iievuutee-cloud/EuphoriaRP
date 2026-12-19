@@ -207,7 +207,7 @@ app.get('/auth/discord/callback', async (req, res) => {
                     * { margin: 0; padding: 0; box-sizing: border-box; }
                     html, body { width: 100%; height: 100%; overflow: hidden; }
                     body {
-                        background-image: url('https://cdn.discordapp.com/attachments/1572314041144057967/1583672141449142393/025815a3-4e77-4a13-a104-1cc43d53ad09.png?ex=6b273d1d&is=6b25eb9d&hm=581dc10ea35546414545cd8dec98016684fc5472fb6e937b452b9f2a09555467&');
+                        background-image: url('https://cdn.discordapp.com/attachments/1572314041144057967/1583685055623204975/2325cd18-4da8-4c91-b0ed-293a3c565ecd.png?ex=6b274924&is=6b25f7a4&hm=cd8cc01c0ed028aa38dbbbb2624ca4a3fc97894854f6e3615aec64f380498827&');
                         background-position: center center;
                         background-size: cover;
                         background-repeat: no-repeat;
@@ -342,8 +342,8 @@ async function ensureTicketPanel() {
         .setFooter({ text: 'EuphoriaRP • Tavo istorija prasideda čia.' });
     if (TICKET_BANNER_URL) embed.setImage(TICKET_BANNER_URL);
     const row = new ActionRowBuilder().addComponents(menu);
-    const messages = await channel.messages.fetch({ limit: 50 });
-        const existing = messages.find(message => message.author.id === client.user.id && message.components.some(componentRow => componentRow.components.some(component => component.customId === 'ticket_category_select')));
+        const messages = await channel.messages.fetch({ limit: 50 });
+    const existing = messages.find(message => message.author.id === client.user.id && message.components.some(componentRow => componentRow.components.some(component => component.customId === 'ticket_category_select')));
     if (existing) await existing.edit({ embeds: [embed], components: [row] });
     else await channel.send({ embeds: [embed], components: [row] });
     console.log('Bilietų skydelis paruoštas.');
@@ -457,8 +457,8 @@ client.on('interactionCreate', async interaction => {
             const manager = canManageTicket(member, ticket);
 
             if (action === 'ticket_close' && ticket.creatorId === interaction.user.id) {
-                await interaction.deferReply({ ephemeral: true });
-                                await archiveTicket(channel, ticket, interaction.user);
+                                await interaction.deferReply({ ephemeral: true });
+                await archiveTicket(channel, ticket, interaction.user);
                 return interaction.editReply('Jūsų bilietas uždarytas ir perkeltas į archyvą.');
             }
             if (!allowed) return interaction.reply({ content: 'Neturite prieigos prie šios kategorijos bilietų.', ephemeral: true });
