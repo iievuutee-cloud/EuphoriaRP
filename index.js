@@ -247,16 +247,22 @@ app.get('/auth/discord/callback', async (req, res) => {
                 'Nepavyko prisijungti prie Discord. Bandykite dar kartą.'
             );
         }
-                const userResponse = await fetch('https://discord.com/api/users/@me', {
-            headers: {
-                Authorization: `Bearer ${tokenData.access_token}`
+
+        const userResponse = await fetch(
+            'https://discord.com/api/users/@me',
+            {
+                headers: {
+                    Authorization: `Bearer ${tokenData.access_token}`
+                }
             }
-        });
+        );
 
         const user = await userResponse.json();
 
         if (!userResponse.ok || !user.id) {
-            return res.status(400).send('Nepavyko nustatyti Discord paskyros.');
+            return res.status(400).send(
+                'Nepavyko nustatyti Discord paskyros.'
+            );
         }
 
         const guild = await client.guilds.fetch(GUILD_ID);
@@ -277,103 +283,242 @@ app.get('/auth/discord/callback', async (req, res) => {
         await member.roles.add(role);
 
         console.log(`Paskyra patvirtinta: ${user.username} (${user.id})`);
+                res.send(`
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Euphoria Roleplay | Patvirtinimas</title>
 
-        res.send(`
-            <!DOCTYPE html>
-            <html lang="lt">
-            <head>
-                <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1">
-                <title>EuphoriaRP | Patvirtinimas</title>
-                <style>
-                    body {
-                        background: #100b18;
-                        color: white;
-                        font-family: Arial, sans-serif;
-                        text-align: center;
-                        padding: 70px 20px;
-                    }
-                    .box {
-                        max-width: 500px;
-                        margin: auto;
-                        padding: 35px;
-                        background: #1d1428;
-                        border: 1px solid #a832df;
-                        border-radius: 18px;
-                    }
-                    h1 { color: #d65aff; }
-                    p { line-height: 1.6; }
-                </style>
-            </head>
-            <body>
-                <div class="box">
-                    <h1>💜 EuphoriaRP</h1>
-                    <h2>Paskyra sėkmingai patvirtinta!</h2>
-                    <p>Sveikiname! Jums suteikta <b>Patvirtintas</b> rolė.</p>
-                    <p>Galite grįžti į Discord serverį.</p>
-                </div>
-            </body>
-            </html>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            color: #fff;
+            background: #211526;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -20px;
+            background-image: url("https://cdn.discordapp.com/attachments/1572314041144057967/1583672141449142393/025815a3-4e77-4a13-a104-1cc43d53ad09.png?ex=6b273d1d&is=6b25eb9d&hm=581dc10ea35546414545cd8dec98016684fc5472fb6e937b452b9f2a09555467&");
+            background-size: cover;
+            background-position: center;
+            filter: blur(9px) brightness(0.75);
+            transform: scale(1.04);
+            z-index: -2;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: rgba(25, 12, 29, 0.18);
+            z-index: -1;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 565px;
+            padding: 30px 32px 26px;
+            text-align: center;
+            border-radius: 27px;
+            background: rgba(35, 20, 40, 0.60);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(238, 174, 231, 0.75);
+            box-shadow:
+                0 0 24px rgba(218, 125, 207, 0.20),
+                inset 0 0 25px rgba(255, 220, 255, 0.04);
+        }
+
+        .logo {
+            font-family: Georgia, serif;
+            font-size: clamp(29px, 6vw, 43px);
+            font-style: italic;
+            letter-spacing: 2px;
+            color: #f0c9ed;
+            text-shadow: 0 0 15px rgba(232, 166, 225, 0.3);
+        }
+
+        .subtitle {
+            margin-top: 5px;
+            margin-bottom: 20px;
+            font-size: 11px;
+            letter-spacing: 8px;
+            color: #e6b9df;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 30px;
+            border: 1px solid rgba(230, 169, 223, 0.75);
+            color: #f1c8ed;
+            background: rgba(180, 112, 174, 0.13);
+            font-weight: bold;
+            font-size: 13px;
+            letter-spacing: 1px;
+            margin-bottom: 19px;
+        }
+
+        .shield {
+            font-size: 58px;
+            color: #e8b3e8;
+            text-shadow: 0 0 18px rgba(226, 154, 222, 0.6);
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-family: Georgia, serif;
+            font-size: clamp(21px, 4vw, 29px);
+            font-weight: normal;
+            color: #f6e2f1;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            color: #e8d9e8;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .verified {
+            display: inline-block;
+            margin: 16px 0;
+            padding: 8px 19px;
+            border: 1px solid rgba(224, 169, 221, 0.7);
+            border-radius: 30px;
+            background: rgba(183, 116, 178, 0.13);
+            color: #f1c8ed;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 5px 0 17px;
+            color: #e7b5e3;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: rgba(231, 181, 227, 0.5);
+        }
+
+        .footer-text {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #e8d9e8;
+            margin-bottom: 20px;
+        }
+
+        .discord-button {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 13px;
+            min-width: 235px;
+            padding: 14px 25px;
+            border-radius: 40px;
+            border: 1px solid rgba(240, 182, 232, 0.85);
+            background: rgba(194, 130, 191, 0.18);
+            color: #f8e4f5;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 17px rgba(220, 147, 214, 0.15);
+            transition: 0.25s ease;
+        }
+
+        .discord-button:hover {
+            background: rgba(208, 151, 204, 0.32);
+            box-shadow: 0 0 23px rgba(220, 147, 214, 0.35);
+            transform: translateY(-2px);
+        }
+
+        .discord-icon {
+            font-size: 19px;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 25px 19px;
+            }
+
+            .subtitle {
+                letter-spacing: 5px;
+            }
+
+            .footer-text {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="card">
+        <div class="logo">♛ EUPHORIA</div>
+        <div class="subtitle">ROLEPLAY</div>
+
+        <div class="status">
+            ✓ PASKYRA PATVIRTINTA
+        </div>
+
+        <div class="shield">♧</div>
+
+        <h1>Sveiki atvykę į Euphoria Roleplay</h1>
+
+        <p class="description">
+            Jūsų Discord paskyra sėkmingai patvirtinta.
+        </p>
+
+        <div class="verified">
+            ✓ PATVIRTINTAS
+        </div>
+
+        <div class="divider">♛</div>
+
+        <p class="footer-text">
+            Jums suteikta prieiga prie serverio.
+            Galite grįžti į Discord ir pradėti savo istoriją.
+        </p>
+
+        <a
+            class="discord-button"
+            href="https://discord.com/channels/${GUILD_ID}"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            <span class="discord-icon">◈</span>
+            GRĮŽTI Į DISCORD
+            <span>→</span>
+        </a>
+    </main>
+</body>
+</html>
         `);
-    } catch (error) {
-        console.error('Patvirtinimo klaida:', error);
-
-        res.status(500).send(
-            'Įvyko klaida patvirtinant paskyrą. Susisiekite su administracija.'
-        );
-    }
-});
-
-// Naujo nario prisijungimo pranešimas
-client.on('guildMemberAdd', async member => {
-    try {
-        const channel = await member.guild.channels
-            .fetch(JOIN_LOG_CHANNEL_ID)
-            .catch(() => null);
-
-        if (!channel || !channel.isTextBased()) return;
-
-        const accountCreated = Math.floor(
-            member.user.createdTimestamp / 1000
-        );
-
-        const joinedAt = Math.floor(Date.now() / 1000);
-
-        const embed = new EmbedBuilder()
-            .setColor('#B65CE2')
-            .setTitle('💜 Naujas narys prisijungė!')
-            .setThumbnail(member.user.displayAvatarURL())
-            .setDescription(`Sveiki atvykę į EuphoriaRP, ${member}!`)
-            .addFields(
-                {
-                    name: 'Discord paskyra sukurta',
-                    value: `<t:${accountCreated}:D>`,
-                    inline: true
-                },
-                {
-                    name: 'Prisijungė prie serverio',
-                    value: `<t:${joinedAt}:F>`,
-                    inline: true
-                },
-                {
-                    name: 'Nario ID',
-                    value: member.id
-                }
-            )
-            .setFooter({
-                text: 'EuphoriaRP • Narių registracija'
-            })
-            .setTimestamp();
-
-        await channel.send({ embeds: [embed] });
-    } catch (error) {
-        console.error('Nario prisijungimo pranešimo klaida:', error);
-    }
-});
-
-function memberHasAnyRole(member, roleIds) {
-    return roleIds.some(roleId => member.roles.cache.has(roleId));
-}
+        }
 
 function isOwner(member) {
     return member.roles.cache.has(TICKET_ROLES.owner);
@@ -511,6 +656,7 @@ function buildTicketInfoEmbed(ticket) {
         })
         .setTimestamp(new Date(ticket.createdAt));
 }
+
 async function updateTicketMessage(channel, ticket) {
     let message = null;
 
@@ -632,8 +778,7 @@ async function createTicket(interaction, categoryKey) {
         .slice(0, 18) || 'narys';
 
     const channelName = `ticket-${String(number).padStart(4, '0')}-${safeName}`;
-
-    const overwrites = [
+        const overwrites = [
         {
             id: guild.roles.everyone.id,
             deny: [PermissionsBitField.Flags.ViewChannel]
@@ -723,7 +868,8 @@ async function createTicket(interaction, categoryKey) {
 
     ticket.messageId = ticketMessage.id;
     await saveTicketStore();
-        await interaction.editReply({
+
+    await interaction.editReply({
         content: `💜 Jūsų bilietas sukurtas: ${channel}`
     });
 }
@@ -892,12 +1038,12 @@ client.on('interactionCreate', async interaction => {
 
             if (!manager) {
                 const message = 'Neturite teisės atlikti šio veiksmo.';
-
-                return opensModal
+                                return opensModal
                     ? interaction.reply({ content: message, ephemeral: true })
                     : interaction.editReply({ content: message });
             }
-                        // Pagrindinis atsakingas darbuotojas.
+
+            // Pagrindinis atsakingas darbuotojas.
             if (action === 'ticket_claim') {
                 if (ticket.claimedBy && ticket.claimedBy !== interaction.user.id) {
                     return interaction.editReply({
