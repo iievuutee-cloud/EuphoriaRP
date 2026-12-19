@@ -21,6 +21,7 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 8080;
+
 const {
     DISCORD_TOKEN,
     DISCORD_CLIENT_ID,
@@ -94,8 +95,13 @@ const TICKET_ACCESS = {
 };
 
 const requiredVariables = [
-    'DISCORD_TOKEN', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET',
-    'GUILD_ID', 'VERIFIED_ROLE_ID', 'VERIFY_CHANNEL_ID', 'CALLBACK_URL'
+    'DISCORD_TOKEN',
+    'DISCORD_CLIENT_ID',
+    'DISCORD_CLIENT_SECRET',
+    'GUILD_ID',
+    'VERIFIED_ROLE_ID',
+    'VERIFY_CHANNEL_ID',
+    'CALLBACK_URL'
 ];
 
 const missingVariables = requiredVariables.filter(name => !process.env[name]);
@@ -112,12 +118,15 @@ const VERIFY_IMAGE_URL = 'https://cdn.discordapp.com/attachments/157231404114405
 const TICKET_BANNER_URL = 'https://media.discordapp.net/attachments/1572314041144057967/1583219081132122132/99e671b6-1753-4160-af5f-1a9a497ee06e.png?ex=6b25972b&is=6b2445ab&hm=5e2ac794a558df60ec88cdcfa43d0cb4a11299f17220d2f36344356d77262519&format=webp&quality=lossless&width=1536&height=864';
 
 const client = new Client({
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers]
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMembers
+    ]
 });
 
 const verificationStates = new Map();
 
-// Duomenys saugomi JSON faile.
+// Bilietų duomenų saugojimas
 // Railway aplinkoje TICKET_DATA_DIR turi būti /data,
 // o prie Railway paslaugos turi būti prijungtas Volume su mount path /data.
 const DATA_DIR = process.env.TICKET_DATA_DIR || path.join(__dirname, 'data');
@@ -125,14 +134,20 @@ const DATA_FILE = path.join(DATA_DIR, 'tickets.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-let ticketStore = { nextTicketNumber: 1, tickets: {} };
+let ticketStore = {
+    nextTicketNumber: 1,
+    tickets: {}
+};
 
 try {
     if (fs.existsSync(DATA_FILE)) {
         const loaded = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+
         ticketStore = {
             nextTicketNumber: Number(loaded.nextTicketNumber) || 1,
-            tickets: loaded.tickets && typeof loaded.tickets === 'object' ? loaded.tickets : {}
+            tickets: loaded.tickets && typeof loaded.tickets === 'object'
+                ? loaded.tickets
+                : {}
         };
     }
 } catch (error) {
@@ -144,19 +159,33 @@ let saveQueue = Promise.resolve();
 function saveTicketStore() {
     saveQueue = saveQueue.then(async () => {
         const tempFile = `${DATA_FILE}.tmp`;
-        fs.writeFileSync(tempFile, JSON.stringify(ticketStore, null, 2), 'utf8');
+
+        fs.writeFileSync(
+            tempFile,
+            JSON.stringify(ticketStore, null, 2),
+            'utf8'
+        );
+
         fs.renameSync(tempFile, DATA_FILE);
-    }).catch(error => console.error('Nepavyko išsaugoti ticket duomenų:', error));
+    }).catch(error => {
+        console.error('Nepavyko išsaugoti ticket duomenų:', error);
+    });
 
     return saveQueue;
 }
 
-app.get('/health', (req, res) => res.send('EuphoriaRP veikia!'));
+app.get('/health', (req, res) => {
+    res.send('EuphoriaRP veikia!');
+});
 
 // Discord paskyros patvirtinimo pradžia
 app.get('/verify', (req, res) => {
     const state = crypto.randomUUID();
-    verificationStates.set(state, Date.now() + 10 * 60 * 1000);
+
+    verificationStates.set(
+        state,
+        Date.now() + 10 * 60 * 1000
+    );
 
     const params = new URLSearchParams({
         client_id: DISCORD_CLIENT_ID,
@@ -166,7 +195,9 @@ app.get('/verify', (req, res) => {
         state
     });
 
-    res.redirect(`https://discord.com/oauth2/authorize?${params.toString()}`);
+    res.redirect(
+        `https://discord.com/oauth2/authorize?${params.toString()}`
+    );
 });
 
 // Discord OAuth2 atsakymas ir Patvirtintas rolės suteikimas
@@ -182,34 +213,47 @@ app.get('/auth/discord/callback', async (req, res) => {
 
         if (!expiresAt || Date.now() > expiresAt) {
             verificationStates.delete(state);
-            return res.status(400).send('Patvirtinimo sesija negalioja. Bandykite dar kartą.');
+
+            return res.status(400).send(
+                'Patvirtinimo sesija negalioja. Bandykite dar kartą.'
+            );
         }
 
         verificationStates.delete(state);
 
-        const tokenResponse = await fetch('https://discord.com/api/oauth2/token', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-                client_id: DISCORD_CLIENT_ID,
-                client_secret: DISCORD_CLIENT_SECRET,
-                grant_type: 'authorization_code',
-                code,
-                redirect_uri: CALLBACK_URL
-            })
-        });
+        const tokenResponse = await fetch(
+            'https://discord.com/api/oauth2/token',
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: new URLSearchParams({
+                    client_id: DISCORD_CLIENT_ID,
+                    client_secret: DISCORD_CLIENT_SECRET,
+                    grant_type: 'authorization_code',
+                    code,
+                    redirect_uri: CALLBACK_URL
+                })
+            }
+        );
 
         const tokenData = await tokenResponse.json();
 
         if (!tokenResponse.ok) {
             console.error('OAuth klaida:', tokenData);
-            return res.status(400).send('Nepavyko prisijungti prie Discord. Bandykite dar kartą.');
-        }
 
-        const userResponse = await fetch('https://discord.com/api/users/@me', {
-            headers: { Authorization: `Bearer ${tokenData.access_token}` }
+            return res.status(400).send(
+                'Nepavyko prisijungti prie Discord. Bandykite dar kartą.'
+            );
+        }
+                const userResponse = await fetch('https://discord.com/api/users/@me', {
+            headers: {
+                Authorization: `Bearer ${tokenData.access_token}`
+            }
         });
-                const user = await userResponse.json();
+
+        const user = await userResponse.json();
 
         if (!userResponse.ok || !user.id) {
             return res.status(400).send('Nepavyko nustatyti Discord paskyros.');
@@ -219,12 +263,16 @@ app.get('/auth/discord/callback', async (req, res) => {
         const member = await guild.members.fetch(user.id).catch(() => null);
 
         if (!member) {
-            return res.status(403).send('Pirmiausia prisijunkite prie EuphoriaRP Discord serverio.');
+            return res.status(403).send(
+                'Pirmiausia prisijunkite prie EuphoriaRP Discord serverio.'
+            );
         }
 
         const role = await guild.roles.fetch(VERIFIED_ROLE_ID);
 
-        if (!role) throw new Error('Nerasta Patvirtintas rolė.');
+        if (!role) {
+            throw new Error('Nerasta Patvirtintas rolė.');
+        }
 
         await member.roles.add(role);
 
@@ -269,18 +317,26 @@ app.get('/auth/discord/callback', async (req, res) => {
         `);
     } catch (error) {
         console.error('Patvirtinimo klaida:', error);
-        res.status(500).send('Įvyko klaida patvirtinant paskyrą. Susisiekite su administracija.');
+
+        res.status(500).send(
+            'Įvyko klaida patvirtinant paskyrą. Susisiekite su administracija.'
+        );
     }
 });
 
 // Naujo nario prisijungimo pranešimas
 client.on('guildMemberAdd', async member => {
     try {
-        const channel = await member.guild.channels.fetch(JOIN_LOG_CHANNEL_ID).catch(() => null);
+        const channel = await member.guild.channels
+            .fetch(JOIN_LOG_CHANNEL_ID)
+            .catch(() => null);
 
         if (!channel || !channel.isTextBased()) return;
 
-        const accountCreated = Math.floor(member.user.createdTimestamp / 1000);
+        const accountCreated = Math.floor(
+            member.user.createdTimestamp / 1000
+        );
+
         const joinedAt = Math.floor(Date.now() / 1000);
 
         const embed = new EmbedBuilder()
@@ -289,11 +345,24 @@ client.on('guildMemberAdd', async member => {
             .setThumbnail(member.user.displayAvatarURL())
             .setDescription(`Sveiki atvykę į EuphoriaRP, ${member}!`)
             .addFields(
-                { name: 'Discord paskyra sukurta', value: `<t:${accountCreated}:D>`, inline: true },
-                { name: 'Prisijungė prie serverio', value: `<t:${joinedAt}:F>`, inline: true },
-                { name: 'Nario ID', value: member.id }
+                {
+                    name: 'Discord paskyra sukurta',
+                    value: `<t:${accountCreated}:D>`,
+                    inline: true
+                },
+                {
+                    name: 'Prisijungė prie serverio',
+                    value: `<t:${joinedAt}:F>`,
+                    inline: true
+                },
+                {
+                    name: 'Nario ID',
+                    value: member.id
+                }
             )
-            .setFooter({ text: 'EuphoriaRP • Narių registracija' })
+            .setFooter({
+                text: 'EuphoriaRP • Narių registracija'
+            })
             .setTimestamp();
 
         await channel.send({ embeds: [embed] });
@@ -322,6 +391,7 @@ function canAccessTicket(member, ticket) {
 function canManageTicket(member, ticket) {
     if (!canAccessTicket(member, ticket)) return false;
     if (isDeveloper(member)) return false;
+
     return true;
 }
 
@@ -366,7 +436,9 @@ function buildTicketInfoEmbed(ticket) {
         },
         {
             name: 'Kategorija',
-            value: category ? `${category.emoji} ${category.label}` : ticket.categoryKey,
+            value: category
+                ? `${category.emoji} ${category.label}`
+                : ticket.categoryKey,
             inline: true
         },
         {
@@ -376,7 +448,9 @@ function buildTicketInfoEmbed(ticket) {
         },
         {
             name: 'Pagrindinis atsakingas',
-            value: ticket.claimedBy ? `<@${ticket.claimedBy}>` : 'Dar neatsiėmė',
+            value: ticket.claimedBy
+                ? `<@${ticket.claimedBy}>`
+                : 'Dar neatsiėmė',
             inline: true
         },
         {
@@ -388,7 +462,9 @@ function buildTicketInfoEmbed(ticket) {
         },
         {
             name: 'Būsena',
-            value: ticket.isResolved ? '✅ Išspręstas' : '🟡 Laukia sprendimo',
+            value: ticket.isResolved
+                ? '✅ Išspręstas'
+                : '🟡 Laukia sprendimo',
             inline: true
         }
     ];
@@ -423,10 +499,16 @@ function buildTicketInfoEmbed(ticket) {
 
     return new EmbedBuilder()
         .setColor('#B65CE2')
-        .setTitle(`💜 EuphoriaRP • Ticket #${String(ticket.ticketNumber).padStart(4, '0')}`)
-        .setDescription('Aprašykite savo situaciją kuo išsamiau. Komandos narys netrukus su jumis susisieks.')
+        .setTitle(
+            `💜 EuphoriaRP • Ticket #${String(ticket.ticketNumber).padStart(4, '0')}`
+        )
+        .setDescription(
+            'Aprašykite savo situaciją kuo išsamiau. Komandos narys netrukus su jumis susisieks.'
+        )
         .addFields(fields)
-        .setFooter({ text: 'EuphoriaRP • Pagalbos sistema' })
+        .setFooter({
+            text: 'EuphoriaRP • Pagalbos sistema'
+        })
         .setTimestamp(new Date(ticket.createdAt));
 }
 async function updateTicketMessage(channel, ticket) {
@@ -530,17 +612,19 @@ async function createTicket(interaction, categoryKey) {
         });
     }
 
-    // Patvirtiname sąveiką iš karto, nes kanalo kūrimas gali užtrukti.
     await interaction.deferReply({ ephemeral: true });
 
     const guild = interaction.guild;
     const categoryChannel = await guild.channels.fetch(categoryId).catch(() => null);
 
     if (!categoryChannel || categoryChannel.type !== ChannelType.GuildCategory) {
-        return interaction.editReply('Bilietų kategorijos kanalas nerastas. Praneškite administracijai.');
+        return interaction.editReply(
+            'Bilietų kategorijos kanalas nerastas. Praneškite administracijai.'
+        );
     }
 
     const number = ticketStore.nextTicketNumber++;
+
     const safeName = interaction.user.username
         .toLowerCase()
         .replace(/[^a-z0-9-]/g, '-')
@@ -627,7 +711,8 @@ async function createTicket(interaction, categoryKey) {
         createdAt: Date.now(),
         archived: false
     };
-        ticketStore.tickets[channel.id] = ticket;
+
+    ticketStore.tickets[channel.id] = ticket;
     await saveTicketStore();
 
     const ticketMessage = await channel.send({
@@ -638,14 +723,19 @@ async function createTicket(interaction, categoryKey) {
 
     ticket.messageId = ticketMessage.id;
     await saveTicketStore();
-
-    await interaction.editReply({
+        await interaction.editReply({
         content: `💜 Jūsų bilietas sukurtas: ${channel}`
     });
 }
 
 // Bilieto uždarymas ir perkėlimas į archyvą
-async function archiveTicket(channel, ticket, closedBy, resolutionDescription = '', unresolvedNotes = '') {
+async function archiveTicket(
+    channel,
+    ticket,
+    closedBy,
+    resolutionDescription = '',
+    unresolvedNotes = ''
+) {
     const guild = channel.guild;
 
     ticket.closedBy = closedBy.id;
@@ -685,24 +775,36 @@ async function archiveTicket(channel, ticket, closedBy, resolutionDescription = 
         reason: `Ticket #${ticket.ticketNumber} perkeltas į archyvą`
     });
 
-    await channel.setName(`archyvas-${String(ticket.ticketNumber).padStart(4, '0')}`);
+    await channel.setName(
+        `archyvas-${String(ticket.ticketNumber).padStart(4, '0')}`
+    );
+
     await saveTicketStore();
 
     const embed = new EmbedBuilder()
         .setColor('#777777')
-        .setTitle(`🔒 Ticket #${String(ticket.ticketNumber).padStart(4, '0')} perkeltas į archyvą`)
+        .setTitle(
+            `🔒 Ticket #${String(ticket.ticketNumber).padStart(4, '0')} perkeltas į archyvą`
+        )
         .setDescription(
             `Uždarė: <@${closedBy.id}>\n` +
             `Uždarymo laikas: <t:${Math.floor(ticket.closedAt / 1000)}:F>` +
             (resolutionDescription
                 ? `\n\n**Sprendimo aprašymas:**\n${resolutionDescription}`
                 : '\n\n**Uždarymo priežastis:** Bilietą uždarė jo kūrėjas.') +
-            (unresolvedNotes ? `\n\n**Likę klausimai:**\n${unresolvedNotes}` : '')
+            (unresolvedNotes
+                ? `\n\n**Likę klausimai:**\n${unresolvedNotes}`
+                : '')
         )
-        .setFooter({ text: 'Archyvas matomas tik serverio savininko komandai.' })
+        .setFooter({
+            text: 'Archyvas matomas tik serverio savininko komandai.'
+        })
         .setTimestamp();
 
-    await channel.send({ embeds: [embed], components: [] });
+    await channel.send({
+        embeds: [embed],
+        components: []
+    });
 }
 
 // Bilietų mygtukai, pasirinkimai ir uždarymo forma
@@ -718,47 +820,71 @@ client.on('interactionCreate', async interaction => {
         if (interaction.isButton()) {
             const [action, channelId] = interaction.customId.split(':');
 
-            if (!['ticket_claim', 'ticket_join', 'ticket_resolve', 'ticket_close'].includes(action)) {
+            if (![
+                'ticket_claim',
+                'ticket_join',
+                'ticket_resolve',
+                'ticket_close'
+            ].includes(action)) {
                 return;
             }
 
             const ticket = ticketStore.tickets[channelId];
 
-            // Darbuotojo uždarymo mygtukas atidaro formą, todėl jo negalima defer'inti.
-            // Kitus veiksmus patvirtiname iš karto, kad Discord nenutrauktų sąveikos.
-            const opensModal = action === 'ticket_close' && ticket && ticket.creatorId !== interaction.user.id;
+            const opensModal =
+                action === 'ticket_close' &&
+                ticket &&
+                ticket.creatorId !== interaction.user.id;
+
             if (!opensModal) {
-                await interaction.deferReply({ ephemeral: action === 'ticket_close' });
+                await interaction.deferReply({
+                    ephemeral: action === 'ticket_close'
+                });
             }
 
-            const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
+            const channel = await interaction.guild.channels
+                .fetch(channelId)
+                .catch(() => null);
 
             if (!channel || !ticket || ticket.archived) {
                 const message = 'Šis bilietas neberastas arba jau archyvuotas.';
+
                 return opensModal
                     ? interaction.reply({ content: message, ephemeral: true })
                     : interaction.editReply({ content: message });
             }
 
-            const member = await interaction.guild.members.fetch(interaction.user.id);
+            const member = await interaction.guild.members.fetch(
+                interaction.user.id
+            );
+
             const allowed = canAccessTicket(member, ticket);
             const manager = canManageTicket(member, ticket);
 
             // Bilieto kūrėjas gali uždaryti savo bilietą.
-            if (action === 'ticket_close' && ticket.creatorId === interaction.user.id) {
+            if (
+                action === 'ticket_close' &&
+                ticket.creatorId === interaction.user.id
+            ) {
                 await archiveTicket(channel, ticket, interaction.user);
-                return interaction.editReply('Jūsų bilietas uždarytas ir perkeltas į archyvą.');
+
+                return interaction.editReply(
+                    'Jūsų bilietas uždarytas ir perkeltas į archyvą.'
+                );
             }
 
             if (!allowed) {
                 const message = 'Neturite prieigos prie šios kategorijos bilietų.';
+
                 return opensModal
                     ? interaction.reply({ content: message, ephemeral: true })
                     : interaction.editReply({ content: message });
             }
 
             if (isDeveloper(member) && action !== 'ticket_close') {
-                const message = 'Developer gali peržiūrėti ir atsakyti tik techninių problemų bei klaidų bilietuose. Bilietų valdymo veiksmai jam neprieinami.';
+                const message =
+                    'Developer gali peržiūrėti ir atsakyti tik techninių problemų bei klaidų bilietuose. Bilietų valdymo veiksmai jam neprieinami.';
+
                 return opensModal
                     ? interaction.reply({ content: message, ephemeral: true })
                     : interaction.editReply({ content: message });
@@ -766,12 +892,12 @@ client.on('interactionCreate', async interaction => {
 
             if (!manager) {
                 const message = 'Neturite teisės atlikti šio veiksmo.';
+
                 return opensModal
                     ? interaction.reply({ content: message, ephemeral: true })
                     : interaction.editReply({ content: message });
             }
-
-            // Pagrindinis atsakingas darbuotojas.
+                        // Pagrindinis atsakingas darbuotojas.
             if (action === 'ticket_claim') {
                 if (ticket.claimedBy && ticket.claimedBy !== interaction.user.id) {
                     return interaction.editReply({
@@ -837,7 +963,7 @@ client.on('interactionCreate', async interaction => {
             // Darbuotojo atliekamas bilieto uždarymas.
             if (action === 'ticket_close') {
                 if (!ticket.isResolved) {
-                                        return interaction.reply({
+                    return interaction.reply({
                         content: 'Prieš uždarydami bilietą, pirmiausia pažymėkite jį kaip išspręstą.',
                         ephemeral: true
                     });
@@ -877,21 +1003,30 @@ client.on('interactionCreate', async interaction => {
             interaction.isModalSubmit() &&
             interaction.customId.startsWith('ticket_close_modal:')
         ) {
-            // Pirmiausia patvirtiname formos pateikimą – tolesni Discord API veiksmai gali užtrukti.
             await interaction.deferReply({ ephemeral: true });
 
             const channelId = interaction.customId.split(':')[1];
-            const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
+
+            const channel = await interaction.guild.channels
+                .fetch(channelId)
+                .catch(() => null);
+
             const ticket = ticketStore.tickets[channelId];
 
             if (!channel || !ticket || ticket.archived) {
-                return interaction.editReply('Bilietas neberastas arba jau archyvuotas.');
+                return interaction.editReply(
+                    'Bilietas neberastas arba jau archyvuotas.'
+                );
             }
 
-            const member = await interaction.guild.members.fetch(interaction.user.id);
+            const member = await interaction.guild.members.fetch(
+                interaction.user.id
+            );
 
             if (!canManageTicket(member, ticket)) {
-                return interaction.editReply('Neturite teisės uždaryti šio bilieto.');
+                return interaction.editReply(
+                    'Neturite teisės uždaryti šio bilieto.'
+                );
             }
 
             const resolution = interaction.fields
@@ -903,7 +1038,9 @@ client.on('interactionCreate', async interaction => {
                 .trim();
 
             if (!resolution) {
-                return interaction.editReply('Sprendimo aprašymas privalomas. Bilietas neuždarytas.');
+                return interaction.editReply(
+                    'Sprendimo aprašymas privalomas. Bilietas neuždarytas.'
+                );
             }
 
             await archiveTicket(
@@ -914,16 +1051,21 @@ client.on('interactionCreate', async interaction => {
                 unresolved
             );
 
-            return interaction.editReply('Bilietas uždarytas ir perkeltas į archyvą.');
+            return interaction.editReply(
+                'Bilietas uždarytas ir perkeltas į archyvą.'
+            );
         }
     } catch (error) {
         console.error('Bilietų sistemos klaida:', error);
 
         if (interaction.isRepliable()) {
-            const errorMessage = 'Įvyko klaida atliekant veiksmą. Patikrinkite boto teises arba susisiekite su savininku.';
+            const errorMessage =
+                'Įvyko klaida atliekant veiksmą. Patikrinkite boto teises arba susisiekite su savininku.';
 
             if (interaction.deferred) {
-                await interaction.editReply({ content: errorMessage }).catch(() => {});
+                await interaction.editReply({
+                    content: errorMessage
+                }).catch(() => {});
             } else if (!interaction.replied) {
                 await interaction.reply({
                     content: errorMessage,
@@ -936,6 +1078,8 @@ client.on('interactionCreate', async interaction => {
 
 // Patvirtinimo ir bilietų skydelių paskelbimas / atnaujinimas
 client.once('ready', async () => {
+    console.log(`EuphoriaRP botas prisijungė kaip ${client.user.tag}`);
+
     try {
         const channel = await client.channels.fetch(VERIFY_CHANNEL_ID);
 
@@ -963,7 +1107,9 @@ client.once('ready', async () => {
                 'Jaunesnės nei 30 dienų paskyros arba paskyros su rizikos požymiais gali būti papildomai peržiūrėtos komandos.'
             )
             .setImage(VERIFY_IMAGE_URL)
-            .setFooter({ text: 'EuphoriaRP • Tavo istorija prasideda čia.' });
+            .setFooter({
+                text: 'EuphoriaRP • Tavo istorija prasideda čia.'
+            });
 
         const button = new ButtonBuilder()
             .setLabel('Pasitvirtinti')
@@ -990,16 +1136,28 @@ client.once('ready', async () => {
 
         console.log('Patvirtinimo žinutė sėkmingai paskelbta.');
     } catch (error) {
-        console.error('Nepavyko paskelbti patvirtinimo žinutės:', error);
+        console.error(
+            'Nepavyko paskelbti patvirtinimo žinutės:',
+            error
+        );
     }
 
     try {
         await ensureTicketPanel();
     } catch (error) {
-        console.error('Nepavyko paruošti bilietų skydelio:', error);
+        console.error(
+            'Nepavyko paruošti bilietų skydelio:',
+            error
+        );
     }
 });
 
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`EuphoriaRP interneto dalis veikia per ${PORT} prievadą.`);
+});
+
+// Prisijungiame prie Discord boto.
+client.login(DISCORD_TOKEN).catch(error => {
+    console.error('Nepavyko prisijungti prie Discord boto:', error);
+    process.exit(1);
 });
