@@ -197,39 +197,26 @@ app.get('/auth/discord/callback', async (req, res) => {
         await member.roles.add(role);
         console.log(`Paskyra patvirtinta: ${user.username} (${user.id})`);
         res.send(`
-            <!DOCTYPE html><html lang="lt"><head>
-            <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>EuphoriaRP | Patvirtinimas</title>
-            <style>
-                * { box-sizing: border-box; }
-                body {
-                    min-height: 100vh; margin: 0; display: flex; align-items: center;
-                    justify-content: center; padding: 24px; font-family: Arial, sans-serif; color: #fff;
-                    background: linear-gradient(rgba(12, 7, 20, .58), rgba(12, 7, 20, .78)),
-                    url('https://cdn.discordapp.com/attachments/1572314041144057967/1583672141449142393/025815a3-4e77-4a13-a104-1cc43d53ad09.png?ex=6b273d1d&is=6b25eb9d&hm=581dc10ea35546414545cd8dec98016684fc5472fb6e937b452b9f2a09555467&') center/cover no-repeat fixed;
-                }
-                .box {
-                    width: 100%; max-width: 520px; padding: 42px 32px; text-align: center;
-                    background: rgba(25, 16, 36, .78); border: 1px solid rgba(214, 90, 255, .65);
-                    border-radius: 22px; box-shadow: 0 18px 60px rgba(0, 0, 0, .45), 0 0 35px rgba(168, 50, 223, .18);
-                    backdrop-filter: blur(12px);
-                }
-                .check {
-                    width: 66px; height: 66px; margin: 0 auto 20px; display: grid; place-items: center;
-                    border-radius: 50%; color: #fff; font-size: 34px;
-                    background: linear-gradient(135deg, #a855f7, #ec4899);
-                    box-shadow: 0 0 30px rgba(190, 90, 240, .45);
-                }
-                h1 { margin: 0 0 12px; color: #e7b5ff; font-size: 30px; }
-                p { margin: 0; color: #eee5f5; font-size: 16px; line-height: 1.7; }
-                @media (max-width: 480px) { .box { padding: 28px 20px; } h1 { font-size: 25px; } }
-            </style></head><body>
-                <main class="box">
-                    <div class="check">✓</div>
-                    <h1>💜 EuphoriaRP</h1>
-                    <p>Paskyra sėkmingai patvirtinta!<br>Sveikiname! Jums suteikta <b>Patvirtintas</b> rolė.<br>Galite grįžti į Discord serverį.</p>
-                </main>
-            </body></html>
+            <!DOCTYPE html>
+            <html lang="lt">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>EuphoriaRP | Patvirtinimas</title>
+                <style>
+                    * { margin: 0; padding: 0; box-sizing: border-box; }
+                    html, body { width: 100%; height: 100%; overflow: hidden; }
+                    body {
+                        background-image: url('https://cdn.discordapp.com/attachments/1572314041144057967/1583672141449142393/025815a3-4e77-4a13-a104-1cc43d53ad09.png?ex=6b273d1d&is=6b25eb9d&hm=581dc10ea35546414545cd8dec98016684fc5472fb6e937b452b9f2a09555467&');
+                        background-position: center center;
+                        background-size: cover;
+                        background-repeat: no-repeat;
+                        background-color: #160d20;
+                    }
+                </style>
+            </head>
+            <body></body>
+            </html>
         `);
     } catch (error) {
         console.error('Patvirtinimo klaida:', error);
@@ -241,7 +228,7 @@ app.get('/auth/discord/callback', async (req, res) => {
 client.on('guildMemberAdd', async member => {
     try {
         const channel = await member.guild.channels.fetch(JOIN_LOG_CHANNEL_ID).catch(() => null);
-        if (!channel || !channel.isTextBased()) return;
+                if (!channel || !channel.isTextBased()) return;
         const accountCreated = Math.floor(member.user.createdTimestamp / 1000);
         const joinedAt = Math.floor(Date.now() / 1000);
         const embed = new EmbedBuilder()
@@ -261,6 +248,7 @@ client.on('guildMemberAdd', async member => {
         console.error('Nario prisijungimo pranešimo klaida:', error);
     }
 });
+
 function memberHasAnyRole(member, roleIds) {
     return roleIds.some(roleId => member.roles.cache.has(roleId));
 }
@@ -355,11 +343,12 @@ async function ensureTicketPanel() {
     if (TICKET_BANNER_URL) embed.setImage(TICKET_BANNER_URL);
     const row = new ActionRowBuilder().addComponents(menu);
     const messages = await channel.messages.fetch({ limit: 50 });
-    const existing = messages.find(message => message.author.id === client.user.id && message.components.some(componentRow => componentRow.components.some(component => component.customId === 'ticket_category_select')));
+        const existing = messages.find(message => message.author.id === client.user.id && message.components.some(componentRow => componentRow.components.some(component => component.customId === 'ticket_category_select')));
     if (existing) await existing.edit({ embeds: [embed], components: [row] });
     else await channel.send({ embeds: [embed], components: [row] });
     console.log('Bilietų skydelis paruoštas.');
 }
+
 async function createTicket(interaction, categoryKey) {
     const categoryId = TICKET_CATEGORIES[categoryKey];
     const info = CATEGORY_INFO[categoryKey];
@@ -469,7 +458,7 @@ client.on('interactionCreate', async interaction => {
 
             if (action === 'ticket_close' && ticket.creatorId === interaction.user.id) {
                 await interaction.deferReply({ ephemeral: true });
-                await archiveTicket(channel, ticket, interaction.user);
+                                await archiveTicket(channel, ticket, interaction.user);
                 return interaction.editReply('Jūsų bilietas uždarytas ir perkeltas į archyvą.');
             }
             if (!allowed) return interaction.reply({ content: 'Neturite prieigos prie šios kategorijos bilietų.', ephemeral: true });
@@ -514,7 +503,8 @@ client.on('interactionCreate', async interaction => {
                 return interaction.showModal(modal);
             }
         }
-                if (interaction.isModalSubmit() && interaction.customId.startsWith('ticket_close_modal:')) {
+
+        if (interaction.isModalSubmit() && interaction.customId.startsWith('ticket_close_modal:')) {
             const channelId = interaction.customId.split(':')[1];
             const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
             const ticket = ticketStore.tickets[channelId];
